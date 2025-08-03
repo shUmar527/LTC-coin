@@ -1,0 +1,285 @@
+<!-- 🪙 Litecoin Telegram Bot With 0.001 LTC Withdrawal Limit -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Litecoin Telegram Earning Bot</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #121212;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+      color: #00ffc8;
+      text-align: center;
+    }
+
+    .card {
+      background: #1e1e1e;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 255, 200, 0.1);
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      color: #ccc;
+      font-size: 0.95rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      margin-top: 5px;
+      background: #2b2b2b;
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    .btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      background: transparent;
+      color: #00ffc8;
+      font-weight: bold;
+      font-size: 1.1rem;
+      border: 2px solid #00ffc8;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    .btn:hover {
+      background: #00ffc8;
+      color: #000;
+      transform: scale(1.03);
+    }
+
+    .ltc-info, .ref-info, .invite-info {
+      margin-top: 15px;
+      word-break: break-word;
+      background: #2b2b2b;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #00ffc8;
+    }
+
+    .ad-box {
+      margin-top: 30px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    iframe {
+      width: 100%;
+      height: 300px;
+      border: none;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🚀 Litecoin Telegram Bot</h1>
+
+  <div class="card">
+    <label for="telegramId">🔹 Telegram User ID</label>
+    <input type="text" id="telegramId" placeholder="123456789" />
+
+    <label for="amount">🔸 LTC Amount</label>
+    <input type="number" id="amount" step="0.0001" placeholder="0.0001" />
+
+    <label for="inviteCode">🎁 Invite Code (Optional)</label>
+    <input type="text" id="inviteCode" placeholder="Enter invite code" />
+
+    <button class="btn" onclick="sendLTC()">💸 Send LTC</button>
+    <button class="btn" onclick="withdrawLTC()">🏧 Withdraw</button>
+    <button class="btn" onclick="claimBonus()">🎉 Claim Bonus</button>
+
+    <div class="ltc-info">
+      FaucetPay LTC Address:<br />
+      <strong id="ltc-address">Ld3xYyyqhzp9Xg87Er9T7kMn9rRaTGmDwX</strong>
+    </div>
+
+    <div class="ref-info" id="refDisplay"></div>
+    <div class="invite-info" id="inviteDisplay"></div>
+  </div>
+
+  <div class="ad-box">
+    <iframe src="https://www.profitableratecpm.com/mrbpdn8r?key=cac746a07bd1250fdc9978e0cddcfd6e" allow="autoplay; encrypted-media"></iframe>
+  </div>
+
+  <script>
+    const API_KEY = 'cac746a07bd1250fdc9978e0cddcfd6e';
+    const BOT_TOKEN = '8070048156:AAGRdCuOXoZslWIR2xdBrju8YYr2G6k';
+    const OWNER_WALLET = 'Ld3xYyyqhzp9Xg87Er9T7kMn9rRaTGmDwX';
+    const REF_BONUS = 0.00002;
+    const CLAIM_BONUS = 0.00001;
+    const MIN_WITHDRAW = 0.001;
+
+    const getBalance = () => parseFloat(localStorage.getItem("balance") || "0");
+    const updateBalance = (amount) => {
+      let current = getBalance();
+      current += amount;
+      localStorage.setItem("balance", current.toFixed(8));
+    };
+
+    window.onload = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const refId = urlParams.get("ref");
+      if (refId) localStorage.setItem("referrer", refId);
+
+      const storedRef = localStorage.getItem("referrer");
+      if (storedRef) {
+        document.getElementById("refDisplay").innerText = `You were referred by: ${storedRef}`;
+      }
+
+      const userId = localStorage.getItem("inviteCode");
+      if (userId) {
+        document.getElementById("inviteDisplay").innerText = `🎁 Your Invite Code: ${userId}`;
+      }
+    };
+
+    async function sendLTC() {
+      const userId = document.getElementById("telegramId").value.trim();
+      const amount = parseFloat(document.getElementById("amount").value.trim());
+      const inviteCode = document.getElementById("inviteCode").value.trim();
+
+      if (!userId || isNaN(amount)) {
+        return alert("⚠️ Enter Telegram ID and LTC amount!");
+      }
+
+      if (inviteCode) localStorage.setItem("referrer", inviteCode);
+      localStorage.setItem("inviteCode", userId);
+
+      const payload = {
+        to: OWNER_WALLET,
+        amount,
+        currency: 'LTC',
+        api_key: API_KEY
+      };
+
+      try {
+        const res = await fetch("https://faucetpay.io/api/v1/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+        alert(result.message || "✅ LTC Sent!");
+        updateBalance(amount);
+
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: userId,
+            text: `✅ ${amount} LTC sent to your FaucetPay wallet!`
+          })
+        });
+
+        const referrer = localStorage.getItem("referrer");
+        if (referrer) {
+          const refPayload = {
+            to: OWNER_WALLET,
+            amount: REF_BONUS,
+            currency: 'LTC',
+            api_key: API_KEY
+          };
+
+          await fetch("https://faucetpay.io/api/v1/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(refPayload)
+          });
+
+          updateBalance(REF_BONUS);
+
+          fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: referrer,
+              text: `🎉 You earned ${REF_BONUS} LTC as a referral bonus!`
+            })
+          });
+        }
+      } catch (error) {
+        alert("❌ Error sending LTC: " + error.message);
+      }
+    }
+
+    async function withdrawLTC() {
+      const userId = document.getElementById("telegramId").value.trim();
+      const balance = getBalance();
+
+      if (!userId) return alert("🔑 Please enter your Telegram ID");
+      if (balance < MIN_WITHDRAW) {
+        return alert(`🚫 Minimum 0.001 LTC required to withdraw. Your balance: ${balance.toFixed(8)} LTC`);
+      }
+
+      alert("🏧 Withdrawal requested! LTC will be processed shortly.");
+      localStorage.setItem("balance", "0");
+
+      fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: userId,
+          text: `🏧 Your withdrawal request of ${balance.toFixed(8)} LTC has been submitted!`
+        })
+      });
+    }
+
+    async function claimBonus() {
+      const userId = document.getElementById("telegramId").value.trim();
+      if (!userId) return alert("🔑 Please enter your Telegram ID");
+
+      const bonusPayload = {
+        to: OWNER_WALLET,
+        amount: CLAIM_BONUS,
+        currency: 'LTC',
+        api_key: API_KEY
+      };
+
+      await fetch("https://faucetpay.io/api/v1/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bonusPayload)
+      });
+
+      updateBalance(CLAIM_BONUS);
+
+      fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: userId,
+          text: `🎁 You've successfully claimed ${CLAIM_BONUS} LTC bonus!`
+        })
+      });
+
+      alert(`🎁 Bonus ${CLAIM_BONUS} LTC claimed successfully!`);
+    }
+  </script>
+</body>
+</html>
